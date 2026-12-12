@@ -122,3 +122,37 @@ describe("MessageText safety", () => {
     expect(anchors().map((node) => node.getAttribute("href"))).toEqual(["https://example.com/a", "http://www.example.com", "mailto:a@example.com"]);
   });
 });
+
+describe("MessageText mentions", () => {
+  const ana = { start: 3, end: 7, memberId: "405a1877-a1bd-4c1d-8fe4-08e00a97219f", displayName: "Ana Lopez" };
+
+  function renderMentions(body: string, mentions: Parameters<typeof MessageText>[0]["mentions"]) {
+    act(() => root.render(<MessageText body={body} mentions={mentions} />));
+    return container;
+  }
+
+  it("renders a saved mention as the member's current name in bold", () => {
+    const view = renderMentions("hi @Ana ok", [ana]);
+    const mention = view.querySelector("strong.message-mention");
+    expect(mention?.textContent).toBe("@Ana Lopez");
+    expect(view.textContent).toBe("hi @Ana Lopez ok");
+  });
+
+  it("renders everyone as @everyone", () => {
+    const view = renderMentions("@Everyone hello", [{ start: 0, end: 9, memberId: null, displayName: "everyone" }]);
+    expect(view.querySelector(".message-mention")?.textContent).toBe("@everyone");
+  });
+
+  it("finds a mention after a line break and keeps the break", () => {
+    const view = renderMentions("first\n@Ana now", [{ ...ana, start: 6, end: 10 }]);
+    expect(view.querySelector("br")).not.toBeNull();
+    expect(view.querySelector(".message-mention")?.textContent).toBe("@Ana Lopez");
+  });
+
+  it("leaves an unsaved at-sign as plain text", () => {
+    const view = renderMentions("hi @Ana ok", []);
+    expect(view.querySelector(".message-mention")).toBeNull();
+    expect(view.textContent).toBe("hi @Ana ok");
+    expect(render("hi @Ana ok").querySelector(".message-mention")).toBeNull();
+  });
+});

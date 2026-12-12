@@ -17,6 +17,7 @@ import { ReportMessageForm } from "./chat-reports";
 import { SenderCard } from "./sender-card";
 import { clientLink, feedUrl } from "./chat-links";
 import { MessageText } from "./message-text";
+import { useMentionSuggestions } from "./mention-suggestions";
 import { ChatRail, NewMessageLink } from "./chat-rail";
 import { chatUnreadChanged } from "./chat-nav-unread";
 import type { RailSelection } from "./chat-rail";
@@ -233,6 +234,7 @@ function ChatMessageRow({ message, community, source, navigate, highlighted, gro
     report={!message.isOwn && message.author
       ? (close) => <ReportMessageForm community={community} thread={{ base: source.base, direct: source.kind === "direct", pageSchema: source.parse.page }} message={message} onChanged={onChanged} onLink={clientLink(navigate)} onClose={close} />
       : undefined}
+    mentions={source.kind === "feed" ? { communityId: community.id, everyone: owner } : undefined}
     highlighted={highlighted} grouped={grouped} onReply={onReply} onChanged={onChanged}>
     {grouped && quotation}
     {grouped ? <>
@@ -248,7 +250,7 @@ function ChatMessageRow({ message, community, source, navigate, highlighted, gro
       {markers}
     </p>}
     {!grouped && quotation}
-    {message.removed ? <p className="reading-text">Message removed</p> : message.body && <MessageText body={message.body} />}
+    {message.removed ? <p className="reading-text">Message removed</p> : message.body && <MessageText body={message.body} mentions={message.mentions} />}
     {!message.removed && message.meetup && <ChatMeetupCard meetup={message.meetup} slug={community.slug} navigate={navigate} />}
     {!message.removed && message.thread && <ChatThreadCard thread={message.thread} slug={community.slug} navigate={navigate} />}
   </MessageBubble>;
@@ -344,6 +346,11 @@ export function ChatThread({ community, source, initial, contextMessageId, navig
   const hintId = useId();
   const [touchKeyboard] = useState(isTouchKeyboard);
   const canSend = !((!draft.trim() && !attachment) || !!incoming || !!outbound);
+  // Mentions belong to the shared feeds; a direct conversation has none. Only the owner may mention everyone.
+  const mention = useMentionSuggestions({
+    communityId: community.id, everyone: community.membership.role === "owner", enabled: source.kind === "feed",
+    value: draft, maxLength: 2_000, onValueChange: setDraft,
+  });
   const choice = useRef<HTMLDivElement>(null);
   const focusChoice = useRef(false);
   const unreadStart = useRef(initial.firstUnreadSequence);
@@ -811,13 +818,15 @@ export function ChatThread({ community, source, initial, contextMessageId, navig
               <a href={`/c/${encodeURIComponent(community.slug)}/conversations`} onClick={(event) => { setMenuOpen(false); clientLink(navigate)(event); }}>Share a Discussion</a>
             </div>}
           </div>}
-          <Textarea className="chat-composer-input" aria-label={attachment ? "Message (optional)" : "Message"} id={composerId} name="message" placeholder={source.placeholder} value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={2_000} required={!attachment} aria-describedby={attachment && !incoming ? cardId + " " + hintId : hintId}
+          <Textarea className="chat-composer-input" aria-label={attachment ? "Message (optional)" : "Message"} id={composerId} name="message" placeholder={source.placeholder} value={draft} {...mention.inputProps} maxLength={2_000} required={!attachment} aria-describedby={attachment && !incoming ? cardId + " " + hintId : hintId}
             onKeyDown={(event) => {
+              if (mention.handleKeyDown(event)) return;
               if (event.key !== "Enter" || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
               if (event.nativeEvent.isComposing || event.keyCode === 229 || isTouchKeyboard()) return;
               event.preventDefault();
               if (canSend) event.currentTarget.form?.requestSubmit();
             }} />
+          {mention.list}
           <p className="sr-only" id={hintId}>{touchKeyboard ? "Enter adds a line break. Use the Send button to send." : "Enter sends. Shift+Enter adds a line break."}</p>
           <Button type="submit" className="chat-composer-icon chat-composer-send" aria-label="Send" title="Send" disabled={!canSend} aria-describedby={incoming ? promptId : undefined}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" focusable="false"><path d="M3.4 20.4 21 12 3.4 3.6 3.3 10.1 15 12 3.3 13.9z" /></svg>

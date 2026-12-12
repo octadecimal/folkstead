@@ -2,10 +2,12 @@ import type { ReactNode } from "react";
 import Markdown from "react-markdown";
 import type { Components } from "react-markdown";
 import remarkBreaks from "remark-breaks";
-import { remarkMessageMarkdown } from "@folkstead/contracts/message-markdown";
+import type { MessageMention } from "@folkstead/contracts/mention";
+import { remarkMessageMarkdown, remarkMessageMentions } from "@folkstead/contracts/message-markdown";
 
 const allowedElements = ["p", "br", "strong", "em", "del", "code", "pre", "blockquote", "ul", "ol", "li", "a", "hr", "h1", "h2", "h3", "h4", "h5", "h6", "img"];
-const remarkPlugins = [remarkMessageMarkdown, remarkBreaks];
+const plainPlugins = [remarkMessageMarkdown, remarkBreaks];
+const noMentions: readonly MessageMention[] = [];
 const safeAddress = /^(?:https?:|mailto:)/iu;
 
 // Only web and mail addresses become links. Anything else, such as
@@ -34,8 +36,9 @@ const components: Components = {
   h1: heading, h2: heading, h3: heading, h4: heading, h5: heading, h6: heading,
 };
 
-export function MessageText({ body }: { body: string }) {
+/** Renders a message body. `mentions` are the saved spans, shown as the mentioned member's current name. */
+export function MessageText({ body, mentions = noMentions }: { body: string; mentions?: readonly MessageMention[] | undefined }) {
   return <div className="message-text">
-    <Markdown remarkPlugins={remarkPlugins} skipHtml allowedElements={allowedElements} urlTransform={messageUrl} components={components}>{body}</Markdown>
+    <Markdown remarkPlugins={mentions.length ? [remarkMessageMarkdown, [remarkMessageMentions, mentions], remarkBreaks] : plainPlugins} skipHtml allowedElements={allowedElements} urlTransform={messageUrl} components={components}>{body}</Markdown>
   </div>;
 }

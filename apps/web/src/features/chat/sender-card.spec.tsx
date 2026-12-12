@@ -17,7 +17,7 @@ const message: ChatMessage = {
   id: "f2bc488f-2120-4b20-b00d-cf188761c507", feed: "community", sequence: 4, version: 1, body: "Welcome to the table",
   createdAt: "2026-12-10T18:00:00.000Z", updatedAt: "2026-12-10T18:00:00.000Z", author: { id: riverId, displayName: "River" },
   isOwn: false, edited: false, removed: false, quote: null, meetup: null, thread: null, reactions: [], reactionRevision: 0,
-  pinned: false, pinRevision: 0,
+  pinned: false, pinRevision: 0, mentions: [], mentionsYou: false,
 };
 const page = (items: ChatMessage[]): ChatPage => ({
   items, hasOlder: false, hasNewer: false, changeCursor: 7, feedHead: 4, readSequence: 4, firstUnreadSequence: null, unreadCount: 0,
