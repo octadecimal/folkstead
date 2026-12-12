@@ -227,7 +227,7 @@ Source: `server/src/chat.ts`, `client/src/chat.tsx`, `server/src/chat-polls.ts`,
 | C6 | Six reactions: thumbs up, heart, laugh, celebrate, surprised, and folded hands | Like, love, laugh, celebrate, surprised, and folded hands | Done | [Chat follow-ups](chat-follow-ups.md#slice-8--three-more-reactions) Slice 8 (decision 31), PR #136; its photo double tap follows Slice 1 |
 | C7 | Resume at the first unread message; unread counts | Same | Done | |
 | C8 | Photos, including photo-only messages, captions, and a full-size view | None | Missing | [Chat follow-ups](chat-follow-ups.md) Slices 1 and 2. Slice 1 is authorized and paused (decisions 40 and 49) |
-| C9 | Mentions of a member or of everyone | None | Missing | [Chat follow-ups](chat-follow-ups.md) Slice 5 |
+| C9 | Mentions of a member or of everyone | Mentions of a member in Community Chat, Announcements, and Discussions, with suggestions and highlighting; **@everyone** for the owner | Partial | [Chat follow-ups](chat-follow-ups.md#slice-5--mentions) Slice 5. Admins gain **@everyone** with the admin role; the Mentions notification category arrives with notifications |
 | C10 | Polls with private votes and closing | None | Missing | [Chat follow-ups](chat-follow-ups.md) Slice 6 |
 | C11 | Markdown formatting | Markdown in Chat, direct messages, Announcements, and Discussions, with plain-text summaries | Done | [Chat follow-ups](chat-follow-ups.md#slice-4--formatting) Slice 4, [PR #132](https://github.com/folkstead/folkstead/pull/132) |
 | C12 | Meetup cards in Chat | Same | Done | Slice 2 |
@@ -354,7 +354,7 @@ otherwise. Within a phase, lines that wait on nothing can run side by side.
 | 8 | [Chat follow-ups](chat-follow-ups.md) 3, profile photos | Step 1 | D2 |
 | 9 | [Profile fields](profile-fields.md#additional-widgets): Text, Link, Phone, and Email | Its own plan | D2, D3 |
 | 10 | [Chat follow-ups](chat-follow-ups.md) 4, formatting. Done, [PR #132](https://github.com/folkstead/folkstead/pull/132) | Nothing | C11 |
-| 11 | [Chat follow-ups](chat-follow-ups.md) 5, mentions | Step 10 | C9 |
+| 11 | [Chat follow-ups](chat-follow-ups.md#slice-5--mentions) 5, mentions. Done; **@everyone** for admins follows step 2 | Step 10 | C9 |
 | 12 | [Chat follow-ups](chat-follow-ups.md) 6, polls | Mockup review | C10 |
 | 13 | [Chat follow-ups](chat-follow-ups.md) 8, three more reactions. Done in PR #136; the photo double tap follows step 1 | Nothing | C6 |
 | 14 | [Notifications](notifications.md) 2, Chat, Announcements, and reactions | Step 3 | C14, N3 |

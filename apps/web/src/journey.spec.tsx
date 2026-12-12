@@ -1101,7 +1101,7 @@ it("presents the topic list as Discussions with community context and clear brow
     if (path === "/api/communities/" + first.slug) return Response.json(first);
     return Response.json({ items: [{
       id: "cf4da075-af79-4923-8ec8-8e91b53ea70b", title: "Choosing a garden day", body: "How about Saturday?",
-      authorDisplayName: "Another member", createdAt: "2026-12-12T00:00:00Z", replyCount: 0, lastActivityAt: "2026-12-12T00:00:00Z",
+      authorDisplayName: "Another member", mentions: [], mentionsYou: false, createdAt: "2026-12-12T00:00:00Z", replyCount: 0, lastActivityAt: "2026-12-12T00:00:00Z",
     }], nextCursor: null });
   });
   await visit("/c/sunday-table/conversations");
@@ -1131,7 +1131,7 @@ it("offers no browse or start links before the first discussion and shows the sh
 
 const topicRow = {
   id: "cf4da075-af79-4923-8ec8-8e91b53ea70b", title: "Choosing a garden day", body: "How about Saturday?",
-  authorDisplayName: "Another member", createdAt: "2026-12-12T00:00:00Z", replyCount: 0, lastActivityAt: "2026-12-12T00:00:00Z",
+  authorDisplayName: "Another member", mentions: [], mentionsYou: false, createdAt: "2026-12-12T00:00:00Z", replyCount: 0, lastActivityAt: "2026-12-12T00:00:00Z",
 };
 
 it("confirms a posted discussion in the toast and moves focus to the list heading", async () => {
@@ -1175,7 +1175,7 @@ it("shows a form error under the form and a load-more error under the list", asy
 it("refreshes teammates' conversations, resets loaded pages, and preserves the draft", async () => {
   const path = "/api/communities/" + first.id + "/threads";
   const list = {
-    authorDisplayName: "Another member", body: "Hello from the table.", createdAt: "2026-12-12T00:00:00Z", replyCount: 0, lastActivityAt: "2026-12-12T00:00:00Z",
+    authorDisplayName: "Another member", mentions: [], mentionsYou: false, body: "Hello from the table.", createdAt: "2026-12-12T00:00:00Z", replyCount: 0, lastActivityAt: "2026-12-12T00:00:00Z",
   };
   const original = { ...list, id: "cf4da075-af79-4923-8ec8-8e91b53ea70b", title: "Original topic" };
   const older = { ...list, id: "67c23dde-cf67-4470-80de-1365f81917c2", title: "Earlier topic" };
@@ -1208,7 +1208,7 @@ it("refreshes teammates' conversations, resets loaded pages, and preserves the d
 
 describe("discussion activity", () => {
   const listPath = "/api/communities/" + first.id + "/threads";
-  const base = { authorDisplayName: "Another member", body: "Hello from the table.", createdAt: "2026-12-12T00:00:00Z" };
+  const base = { authorDisplayName: "Another member", mentions: [], mentionsYou: false, body: "Hello from the table.", createdAt: "2026-12-12T00:00:00Z" };
   const alpha = { ...base, id: "cf4da075-af79-4923-8ec8-8e91b53ea70b", title: "Alpha topic", replyCount: 0, lastActivityAt: "2026-12-12T00:00:00Z" };
   const beta = { ...base, id: "67c23dde-cf67-4470-80de-1365f81917c2", title: "Beta topic", replyCount: 0, lastActivityAt: "2026-12-11T00:00:00Z" };
   const repliedBeta = { ...beta, replyCount: 1, lastActivityAt: "2026-12-13T00:00:00Z" };
@@ -1353,8 +1353,8 @@ describe("discussion activity", () => {
 it("revalidates replies and invitations while preserving each open draft", async () => {
   const threadId = "6769c75d-9da3-4f0f-a15c-75913abe7fd2";
   const base = "/api/communities/" + first.id;
-  const topic = { id: threadId, title: "Current topic", body: "Example body", authorDisplayName: "North", createdAt: "2026-12-12T00:00:00Z", canSetOutcome: false, outcome: null };
-  const reply = { id: "b5916d35-6b75-42d8-8ce1-4093199c12d9", body: "A reply from someone else", authorDisplayName: "Guest", createdAt: topic.createdAt };
+  const topic = { id: threadId, title: "Current topic", body: "Example body", authorDisplayName: "North", mentions: [], mentionsYou: false, createdAt: "2026-12-12T00:00:00Z", canSetOutcome: false, outcome: null };
+  const reply = { id: "b5916d35-6b75-42d8-8ce1-4093199c12d9", body: "A reply from someone else", authorDisplayName: "Guest", mentions: [], mentionsYou: false, createdAt: topic.createdAt };
   let updated = false;
   mockApi((url) => {
     if (url === "/api/communities/" + first.slug) return Response.json(first);
@@ -1930,17 +1930,17 @@ it("groups details, schedule, and place fields", async () => {
 
 const sharedTopic = {
   id: "6769c75d-9da3-4f0f-a15c-75913abe7fd2", title: "Current topic", body: "Example body",
-  authorDisplayName: "North", createdAt: "2026-12-12T00:00:00Z", canSetOutcome: false, outcome: null,
+  authorDisplayName: "North", mentions: [], mentionsYou: false, createdAt: "2026-12-12T00:00:00Z", canSetOutcome: false, outcome: null,
 };
 
 it("confirms a reply in the toast and returns focus to the reply field", async () => {
   const base = "/api/communities/" + first.id + "/threads/" + sharedTopic.id;
-  let replies: Array<{ id: string; body: string; authorDisplayName: string; createdAt: string }> = [];
+  let replies: Array<{ id: string; body: string; authorDisplayName: string; mentions: unknown[]; mentionsYou: boolean; createdAt: string }> = [];
   mockApi((url, options) => {
     if (url === "/api/communities/" + first.slug) return Response.json(first);
     if (url === base) return Response.json(sharedTopic);
     if (url === base + "/replies" && options?.method === "POST") {
-      replies = [{ id: "b5916d35-6b75-42d8-8ce1-4093199c12d9", body: "Thanks", authorDisplayName: "North", createdAt: sharedTopic.createdAt }];
+      replies = [{ id: "b5916d35-6b75-42d8-8ce1-4093199c12d9", body: "Thanks", authorDisplayName: "North", mentions: [], mentionsYou: false, createdAt: sharedTopic.createdAt }];
       return Response.json(replies[0], { status: 201 });
     }
     return Response.json({ items: replies, nextCursor: null });
@@ -1956,7 +1956,7 @@ it("confirms a reply in the toast and returns focus to the reply field", async (
 
 const outcomeReplies = Array.from({ length: 4 }, (_, index) => ({
   id: "00000000-0000-4000-8000-00000000000" + (index + 1), body: "Reply number " + (index + 1),
-  authorDisplayName: index === 3 ? "Guest" : "Neighbor " + (index + 1), createdAt: sharedTopic.createdAt,
+  authorDisplayName: index === 3 ? "Guest" : "Neighbor " + (index + 1), mentions: [], mentionsYou: false, createdAt: sharedTopic.createdAt,
 }));
 
 function mockOutcomeThread(options: { canSetOutcome: boolean; outcome?: typeof outcomeReplies[number]; put?: Handler; replies?: Handler }) {

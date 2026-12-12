@@ -38,6 +38,8 @@ const firstMessage: ChatMessage = {
     reactionRevision: 0,
     pinned: false,
     pinRevision: 0,
+    mentions: [],
+    mentionsYou: false,
 };
 
 const meetup: SharedMeetup = {

@@ -225,6 +225,13 @@
       "when": 1797076848566,
       "tag": "0031_flowery_storm",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1797084791543,
+      "tag": "0032_chat_mentions",
+      "breakpoints": true
     }
   ]
 }

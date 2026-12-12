@@ -791,3 +791,49 @@ export const profileFieldChoice = sqliteTable("profile_field_choice", {
   }).onDelete("cascade"),
   index("profile_field_choice_option").on(table.communityId, table.fieldId, table.optionId),
 ]);
+
+// Saved mention spans, one row per span, written with the text they belong to. `member_id` null on a chat message
+// means everyone. A span is a position in the stored body, so a rename never moves or breaks it.
+export const chatMessageMention = sqliteTable("chat_message_mention", {
+  communityId: text("community_id").notNull(),
+  feed: text("feed", { enum: ["community", "announcements"] }).notNull(),
+  messageId: text("message_id").notNull(),
+  start: integer("start_offset").notNull(),
+  end: integer("end_offset").notNull(),
+  memberId: text("member_id"),
+}, (table) => [
+  primaryKey({ columns: [table.communityId, table.feed, table.messageId, table.start] }),
+  check("chat_message_mention_span", sql`${table.start} >= 0 and ${table.end} > ${table.start}`),
+  foreignKey({ columns: [table.communityId, table.feed, table.messageId], foreignColumns: [chatMessage.communityId, chatMessage.feed, chatMessage.id] }),
+  foreignKey({ columns: [table.communityId, table.memberId], foreignColumns: [membership.communityId, membership.id] }),
+  index("chat_message_mention_member").on(table.communityId, table.memberId),
+]);
+
+export const threadMention = sqliteTable("thread_mention", {
+  communityId: text("community_id").notNull(),
+  threadId: text("thread_id").notNull(),
+  start: integer("start_offset").notNull(),
+  end: integer("end_offset").notNull(),
+  memberId: text("member_id").notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.communityId, table.threadId, table.start] }),
+  check("thread_mention_span", sql`${table.start} >= 0 and ${table.end} > ${table.start}`),
+  foreignKey({ columns: [table.communityId, table.threadId], foreignColumns: [thread.communityId, thread.id] }),
+  foreignKey({ columns: [table.communityId, table.memberId], foreignColumns: [membership.communityId, membership.id] }),
+  index("thread_mention_member").on(table.communityId, table.memberId),
+]);
+
+export const replyMention = sqliteTable("reply_mention", {
+  communityId: text("community_id").notNull(),
+  threadId: text("thread_id").notNull(),
+  replyId: text("reply_id").notNull(),
+  start: integer("start_offset").notNull(),
+  end: integer("end_offset").notNull(),
+  memberId: text("member_id").notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.communityId, table.threadId, table.replyId, table.start] }),
+  check("reply_mention_span", sql`${table.start} >= 0 and ${table.end} > ${table.start}`),
+  foreignKey({ columns: [table.communityId, table.threadId, table.replyId], foreignColumns: [reply.communityId, reply.threadId, reply.id] }),
+  foreignKey({ columns: [table.communityId, table.memberId], foreignColumns: [membership.communityId, membership.id] }),
+  index("reply_mention_member").on(table.communityId, table.memberId),
+]);

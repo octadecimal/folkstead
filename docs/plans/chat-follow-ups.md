@@ -3,11 +3,13 @@
 Status: Slice 1 was authorized on Dec 12, 2026 and its mockup approved the same
 day. Its build is paused until the remaining plans are written and put in one
 build order. Slice 4 (formatting) is implemented ([PR #132](https://github.com/folkstead/folkstead/pull/132)).
+Slice 5 (mentions) is implemented, with **@everyone** for the owner only
+until the admin role exists.
 Slice 9 (community time zone and notice switches) is implemented in PR #131.
 Slice 7 (Chat sounds) is implemented in PR #134, except its push part. Slice
 13 (sender profile card) is implemented. Slice 8's three reactions are
-implemented in PR #136; its photo double tap follows Slice 1. Slices 2, 3, 5,
-6, and 10 to 12 are proposed. Product decisions are listed below.
+implemented in PR #136; its photo double tap follows Slice 1. Slices 2, 3, 6,
+and 10 to 12 are proposed. Product decisions are listed below.
 
 This is the one plan for Chat slices still to build. It combines the earlier
 Chat content plan with the earlier list of Chat follow-ups, so photos, polls,
@@ -136,7 +138,7 @@ and nobody else:
   message has one reader, so mentions add nothing there.
 - Mentioned members see the message highlighted. The Mentions notification
   category in the [notifications plan](notifications.md#categories) starts
-  with this slice. Mute and block rules apply as for any Chat alert.
+  once notifications exist; Slice 5 found none to wire. Mute and block rules apply as for any Chat alert.
 
 ### Polls
 
@@ -302,6 +304,130 @@ sees a plain-text quote and search result.
 
 Depends on Slice 4, because mentions are found by the same parser. The admin
 part of **@everyone** follows the admin role; until then it is the owner only.
+
+Status: implemented, authorized Dec 12, 2026. **@everyone** is the owner's
+only, as the user restricted it, until the [admin role](community-admin.md)
+exists; admins gain it with that role. The Mentions notification category
+starts when [notifications](notifications.md#categories) exist: there are no
+notifications yet, so nothing is sent today.
+
+#### Implementation plan
+
+**What counts as a mention.** `libs/contracts/src/message-markdown.ts` gains
+`mentionCandidates(body)`, which walks the Slice 4 tree. An `@` is a
+candidate only in a text node outside a link, whose source text is exactly
+its value (so an escape or entity never shifts an offset), at the start of
+the text or after a space or an opening bracket or quote. Inline code and
+code blocks are separate nodes, so a mention inside code or a link is never
+a mention. Each candidate returns its offset and the text that follows in
+that node. Offsets are positions in the stored (trimmed) body.
+
+**Resolving on the server.** The client never sends member ids. When a
+message is created or edited, the API matches each candidate against the
+community's active members (`activeCommunityMember()`), comparing names
+the way unique display names are compared (`comparableDisplayName`: trim,
+collapse spaces, NFKC, lowercase). The longest name that ends at a word
+boundary wins, so `@Ana Lopez` beats `@Ana`. A name shared by two active
+members (a duplicate kept from before names were unique) is ambiguous and
+stays plain text. A member of another community, a suspended member, and a
+former member never resolve, so nothing outside the community can be saved.
+`@everyone` (any case) is reserved: it resolves to everyone only for the
+owner in Community Chat and Announcements. From anyone else, or in a
+Discussion, the server rejects the message with
+`Only the owner can mention everyone.` and the composer keeps the draft and
+shows the error inline. Writing it in code (`` `@everyone` ``) is not a
+mention. Because the word is reserved, a member named Everyone cannot be
+mentioned by name.
+
+**Storage.** Mention rows, one per span, written in the same transaction as
+the text:
+
+- `chat_message_mention` (community, feed, message, start, end, member):
+  `member` null means everyone. Composite foreign keys tie the row to its
+  message and the member to a membership of the same community.
+- `thread_mention` and `reply_mention` for a Discussion's opening message
+  and its replies, with the same keys and no everyone.
+
+A display-name change therefore never breaks a mention. Removing a message
+deletes its rows. Direct messages have no mention rows.
+
+**Edits.** An edit resolves the new text again in the same transaction and
+replaces the rows. So that editing a message never drops a mention of a
+member who was renamed since, the text of each existing mention also
+resolves to its member during the edit, while that member is still active.
+Discussions have no edits.
+
+**Reading.** Each message carries `mentions` (start, end, member id or null
+for everyone, current display name) for active members and everyone only. A
+mention of a member who is no longer active is left out and so renders as the
+text that was typed. `mentionsYou` is true when the message mentions the
+viewer or everyone and the viewer is not its author. Community Chat,
+Announcements, search, pins, change feeds, Discussions, their replies, and a
+Discussion outcome all carry both.
+
+**Rendering.** `MessageText` takes the mentions and renders each span as
+`@CurrentName` in bold primary text (`.message-mention`). A mentioned message
+gets a primary bar on its inline-start edge using the existing `--primary`
+token, and a visually hidden "Mentions you" for screen readers. Discussions
+show the same bar on a mentioning post.
+
+**Plain-text previews.** Quotes, search snippets, pinned messages, the
+Replying to line, report excerpts, and the Discussions list show the text as
+it was typed. A preview is a short excerpt and search matches the stored
+text, so the current name appears only in the message itself.
+
+**Suggestions.** `GET /api/communities/:id/mention-suggestions?q=` returns up
+to 8 active members of the community (`{ id, displayName }`), names starting
+with the query first, then names containing it, then alphabetical. It
+requires active membership like every community route, leaves out the
+viewer, and takes a query of at most 60 characters. There is no separate rate
+limit: the query is bounded and membership-gated, and the composer asks only
+while an `@` token is open, debounced by 150 ms, with the latest answer
+winning. Blocking applies to direct messages only, as the directory and
+sender card already treat it, so blocked members are still suggested and
+their mentions still highlight. Mutes are for direct conversations, which
+have no mentions. Notifications will apply mute and block when they send
+Mentions alerts.
+
+**Composer.** Community Chat, Announcements, the Chat edit form, a new
+Discussion's message, and a reply use one `MentionTextarea` behavior.
+Typing `@` after a space or at the start opens a listbox under the existing
+`.chat-composer-menu` look. The textarea gets `aria-autocomplete="list"`,
+`aria-controls`, and `aria-activedescendant`; options have `role="option"`
+and `aria-selected`. Arrow Up and Down move, Enter or Tab inserts
+`@Name ` at the token, Escape closes the list without leaving an edit or a
+reply, and Enter does not send while the list is open. The owner sees
+**Everyone** first when the query matches it, in Community Chat and
+Announcements only. Direct messages have no suggestions.
+
+**Reference record.** Virtue Crew at
+[`129cfe1`](https://github.com/octadecimal/virtue-crew/tree/129cfe19776d396367aba4bea42b42416d7152ee),
+source inspected, not run.
+
+| Behavior | Source | Carried forward | Intentional difference and why |
+| --- | --- | --- | --- |
+| Mentions found by the Markdown parser, never inside a link or code, only after a space or opening punctuation | [`server/src/chat-markdown.mts`](https://github.com/octadecimal/virtue-crew/blob/129cfe19776d396367aba4bea42b42416d7152ee/server/src/chat-markdown.mts#L43-L76) (`rewriteMentions`) | Yes | Folkstead walks the Slice 4 tree instead of adding an `@` syntax token |
+| Mentions resolved on the server, active members only | [`server/src/chat.ts`](https://github.com/octadecimal/virtue-crew/blob/129cfe19776d396367aba4bea42b42416d7152ee/server/src/chat.ts#L236-L251) (`resolveMentions`) | Yes | Matches display names, which are unique in a community, instead of a separate handle; scoped to one community |
+| Everyone limited to admins | [`server/src/chat.ts`](https://github.com/octadecimal/virtue-crew/blob/129cfe19776d396367aba4bea42b42416d7152ee/server/src/chat.ts#L247) | Yes | The owner only until the admin role exists. Virtue Crew ignores the token from others; Folkstead rejects it, as the plan requires |
+| Spans saved with the message and replaced on edit | [`server/src/chat-mentions.ts`](https://github.com/octadecimal/virtue-crew/blob/129cfe19776d396367aba4bea42b42416d7152ee/server/src/chat-mentions.ts), [`server/src/chat.ts`](https://github.com/octadecimal/virtue-crew/blob/129cfe19776d396367aba4bea42b42416d7152ee/server/src/chat.ts#L1035-L1038) | Yes | Rows with foreign keys instead of JSON with a body hash; an edit keeps mentions of renamed members |
+| Mentions only in the main Chat | [`server/src/chat.ts`](https://github.com/octadecimal/virtue-crew/blob/129cfe19776d396367aba4bea42b42416d7152ee/server/src/chat.ts#L825) | Partly | Also Announcements and Discussions, as the plan decides; never direct messages |
+| Mention rendered bold in the primary color | [`client/src/chat-message-body.tsx`](https://github.com/octadecimal/virtue-crew/blob/129cfe19776d396367aba4bea42b42416d7152ee/client/src/chat-message-body.tsx#L34-L57), `client/src/styles.css` (`.chat-mention`) | Yes | Shows the current name; not a button, since the sender card already opens from the author line |
+| Suggestion listbox above the composer, Everyone first for admins | [`client/src/chat.tsx`](https://github.com/octadecimal/virtue-crew/blob/129cfe19776d396367aba4bea42b42416d7152ee/client/src/chat.tsx#L2457-L2540) (`mentionAtCaret`, `ChatComposer`) | Yes | A textarea with `aria-activedescendant` instead of an editable div; suggestions come from a capped server query instead of the whole member list |
+| Mentioned message highlighted for the member | None found in Virtue Crew | Not applicable | The plan asks for it; an inline-start primary bar plus hidden text |
+
+**Verification.** Parser tests: candidates in text, after punctuation, not
+inside words, emails, links, inline code, or code blocks, and offsets with
+escapes before them. API tests: suggestions are scoped to the community and
+to active members, leave out the viewer, and cap at 8; a name from another
+community, a suspended member, and an ambiguous name do not resolve;
+`@everyone` is accepted from the owner in Community Chat and Announcements
+and rejected from a member and in Discussions; a removed member's mention is
+left out; a renamed member shows the new name and survives an edit;
+`mentionsYou` for the mentioned member, for everyone, and not for the author.
+Web tests: the combobox keyboard flow, insertion, Escape, the owner-only
+Everyone option, and the highlight. A browser journey: a member mentions
+another, who sees the highlight; the owner uses `@everyone`; a member is not
+offered it. At phone width the list fits without horizontal scrolling.
 
 ### Slice 6 · Polls
 

@@ -41,7 +41,7 @@ function toChatMessage(message: DirectMessage, community: Community, conversatio
     id: message.id, feed: "community", sequence: message.sequence, version: message.version, body: message.body,
     createdAt: message.createdAt, updatedAt: message.updatedAt, author, isOwn: message.isOwn, edited: message.edited,
     removed: message.removed, quote: message.quote, meetup: null, thread: null, reactionRevision: message.reactionRevision,
-    pinned: false, pinRevision: 0, reactions: message.reactions,
+    pinned: false, pinRevision: 0, reactions: message.reactions, mentions: [], mentionsYou: false,
   };
 }
 

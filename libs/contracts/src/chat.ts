@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { sharedThreadSchema } from "./conversation.js";
 import { sharedMeetupSchema } from "./meetup.js";
+import { messageMentionSchema } from "./mention.js";
 
 export const chatFeedSchema = z.enum(["community", "announcements"]);
 export type ChatFeed = z.infer<typeof chatFeedSchema>;
@@ -69,6 +70,10 @@ export const chatMessageSchema = z.object({
   pinned: z.boolean(),
   pinRevision: sequenceSchema,
   reactions: z.array(z.object({ emoji: chatEmojiSchema, count: z.int().positive(), isOwn: z.boolean() })),
+  // Saved mentions of active members and of everyone, by position in `body`, with each member's current name.
+  mentions: z.array(messageMentionSchema),
+  // True when the message mentions the viewer or everyone and the viewer is not its author.
+  mentionsYou: z.boolean(),
   // The API always sends this (null for a message); it is optional only so existing clients compile unchanged.
   notice: chatNoticeSchema.nullable().optional(),
 });
