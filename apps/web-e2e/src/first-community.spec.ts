@@ -3,6 +3,8 @@ import { communitiesSchema } from "../../../libs/contracts/src/community.js";
 import { communitySwitcherButton, createCommunity, goToYourCommunities, guidelines, invite, openCommunitySwitcher, post, signIn, signOut, signUpWithForm } from "./fixtures.js";
 
 test("a verified owner invites a member who joins and persists a conversation", async ({ page, browser }) => {
+  // A two-session journey through sign-up, joining, Discussions, and sign-in, like the other long journeys.
+  test.setTimeout(120_000);
   const memberContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   try {
     const member = await memberContext.newPage();
