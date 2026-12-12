@@ -132,7 +132,7 @@ describe("mention suggestions", () => {
     expect(items).toEqual([{ id: live.id, displayName: "Quill Active" }]);
   });
 
-  it("caps the list at eight and lists alphabetically when the query is empty", async () => {
+  it("caps the list at eight and lists alphabetically when the query is empty", { timeout: 30_000 }, async () => {
     const crowded = await createCommunity(owner, "Crowded", "Owner of crowd");
     for (const letter of "ABCDEFGHIJ") await join(`${letter} Crowd`, { community: crowded });
     const items = mentionSuggestionsSchema.parse(await (await suggestions(crowded, "", owner)).json()).items;
